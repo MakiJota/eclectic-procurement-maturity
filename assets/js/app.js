@@ -565,8 +565,11 @@
     // The research team's sheet loader is only shown on the unlisted address #/dashboard?admin (it still needs the READ_KEY).
     const isAdmin = parseHash().params.has("admin");
     const loaded = loadedRecords();
+    // Example data can be removed by the user; the choice is remembered in this browser.
+    let hideDemo = false; try { hideDemo = localStorage.getItem("eclectic-hide-demo") === "1"; } catch (e) {}
+    if (hideDemo && dash.source === "demo" && loaded.length) dash.source = "loaded";
     if (dash.source === "loaded" && !loaded.length) dash.source = "demo";
-    const all = dash.source === "demo" ? demoRecords() : loaded;
+    const all = dash.source === "demo" ? (hideDemo ? [] : demoRecords()) : loaded;
     const activeFilters = FILTERS.filter(f => dash.filters[f.key]);
     const recs = all.filter(r => activeFilters.every(f => valOf(r, f.key) === dash.filters[f.key]));
     const scored = recs.map(r => Object.assign({ s: score(r.answers) }, r)).filter(r => r.s.index != null);
@@ -575,7 +578,9 @@
 
     let body = "";
     if (!n) {
-      body = `<div class="card"><h3>No results to show</h3><p class="muted">No results match the filters, or no data has been loaded yet.</p></div>`;
+      body = !all.length
+        ? `<div class="card"><h3>No data loaded</h3><p class="muted">Load result files below to see the dashboard.${hideDemo ? ` Or <a href="#" id="show-demo">show the example data again</a>.` : ""}</p></div>`
+        : `<div class="card"><h3>No results to show</h3><p class="muted">No results match the filters.</p></div>`;
     } else {
       const avgIdx = mean(scored.map(r => r.s.index));
       const phaseCounts = [0, 0, 0, 0, 0]; scored.forEach(r => phaseCounts[r.s.phase]++);
@@ -685,7 +690,7 @@
 
       <div class="toolbar no-print">
         <div class="field"><label>Data source</label><div class="seg" role="group" aria-label="Data source">
-          <button type="button" data-src="demo" aria-pressed="${dash.source === "demo"}">Illustrative data</button>
+          <button type="button" data-src="demo" aria-pressed="${dash.source === "demo"}">${hideDemo ? "No data" : "Example data"}</button>
           <button type="button" data-src="loaded" aria-pressed="${dash.source === "loaded"}" ${loaded.length ? "" : "disabled"}>Loaded results (${loaded.length})</button>
         </div></div>
         ${FILTERS.map(f => { const vals = valuesOf(all, f); return vals.length ? `<div class="field"><label for="f-${f.key}">${esc(f.short)}</label><select id="f-${f.key}" data-filter="${f.key}">${opt(dash.filters[f.key] || "", vals)}</select></div>` : ""; }).join("")}
@@ -694,7 +699,9 @@
         <button class="btn btn-sm" id="d-export" ${n ? "" : "disabled"}>Export CSV</button>
       </div>
 
-      ${dash.source === "demo" ? `<div class="banner demo" role="note"><b>Illustrative data.</b>&nbsp;These ${all.length} organisations are synthetic, generated to show what the dashboard could look like. They are not real survey results.</div>` : ""}
+      ${dash.source === "demo" && all.length ? `<div class="banner demo" role="note" style="align-items:center">
+        <span><b>Example data.</b>&nbsp;These ${all.length} organisations are synthetic, generated to show what the dashboard could look like. They are not real survey results.</span>
+        <span class="spacer"></span><button class="btn btn-sm no-print" id="hide-demo" type="button">Delete example data</button></div>` : ""}
 
       ${body}
 
@@ -716,6 +723,9 @@
     </div></section>`;
 
     app.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { dash.source = b.dataset.src; dash.filters = {}; dashboard(); });
+    const setDemo = hide => { try { localStorage.setItem("eclectic-hide-demo", hide ? "1" : "0"); } catch (e) {} dash.filters = {}; dashboard(); };
+    const hd = document.getElementById("hide-demo"); if (hd) hd.onclick = () => setDemo(true);
+    const sd = document.getElementById("show-demo"); if (sd) sd.onclick = e => { e.preventDefault(); dash.source = "demo"; setDemo(false); };
     app.querySelectorAll("[data-filter]").forEach(el => el.onchange = () => { dash.filters[el.dataset.filter] = el.value; dashboard(); });
     const fg = document.getElementById("f-group"); if (fg) fg.onchange = () => { dash.groupBy = fg.value; dashboard(); };
     const fc = document.getElementById("f-clear"); if (fc) fc.onclick = () => { dash.filters = {}; dashboard(); };
