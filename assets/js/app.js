@@ -149,11 +149,11 @@
   function route() {
     const r = parseHash();
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("active", a.dataset.nav === r.name));
-    const views = { home, assess, results, model, dashboard, about };
+    const views = { home, assess, results, model, dashboard, about, privacy };
     (views[r.name] || home)(r);
     const key = r.name + "/" + (r.arg || "");
     if (key !== lastRoute) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); lastRoute = key; }
-    document.title = ({ assess: "Assessment", results: "Results", model: "The model", dashboard: "Dashboard", about: "About" }[r.name] || "Home") + " · " + C.siteTitle;
+    document.title = ({ assess: "Assessment", results: "Results", model: "The model", dashboard: "Dashboard", about: "About", privacy: "Privacy" }[r.name] || "Home") + " · " + C.siteTitle;
   }
   window.addEventListener("hashchange", route);
 
@@ -408,7 +408,12 @@
   // Text shown wherever respondents are told their result is recorded.
   function recordNotice() {
     const sh = C.sharing || {};
-    return `When you open your results, your answers and organisation profile are sent to ${esc(sh.recipient || "the research team")} and stored securely. ${esc(sh.purpose || "")} Leave the organisation name empty to stay anonymous.${sh.privacyUrl ? ` <a href="${esc(sh.privacyUrl)}" target="_blank" rel="noopener">Privacy notice</a>.` : ""}`;
+    return `When you open your results, your answers and organisation profile are sent to ${esc(sh.recipient || "the research team")} and stored securely. ${esc(sh.purpose || "")} Leave the organisation name empty to stay anonymous.${sh.privacyUrl ? ` ${privacyLink("Read the privacy notice")}.` : ""}`;
+  }
+  function privacyLink(label) {
+    const u = (C.sharing && C.sharing.privacyUrl) || "";
+    if (!u) return "";
+    return u.startsWith("#") ? `<a href="${esc(u)}">${esc(label)}</a>` : `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>`;
   }
 
   /* Send the result to the Google Sheet when results are opened.
@@ -421,7 +426,7 @@
     const fingerprint = JSON.stringify([r.profile, r.answers]);
     const show = html => { const el = statusEl(); if (el) el.innerHTML = html; };
     if (state.sentFingerprint === fingerprint) {
-      show(`<b style="color:var(--good)">✓ Your result has been recorded.</b>`);
+      show(`<b style="color:var(--good)">✓ Your result has been recorded.</b> <span class="muted">Reference: <code>${esc(r.id)}</code></span>`);
       return;
     }
     if (retry) { retry.hidden = true; retry.onclick = () => recordResult(rec); }
@@ -432,7 +437,7 @@
       const out = await res.json();
       if (!out.ok) throw new Error(out.error || "rejected");
       state.submitted = new Date().toISOString(); state.sentFingerprint = fingerprint; save();
-      show(`<b style="color:var(--good)">✓ Your result has been recorded.</b>${out.updated ? " Your earlier result was updated." : " Thank you."}`);
+      show(`<b style="color:var(--good)">✓ Your result has been recorded.</b>${out.updated ? " Your earlier result was updated." : " Thank you."} <span class="muted">Reference: <code>${esc(r.id)}</code></span>`);
     } catch (e) {
       try {
         // Some networks block reading the reply: send anyway without confirmation.
@@ -794,13 +799,58 @@
 
       <h2 style="margin-top:32px">Privacy</h2>
       <p class="muted">While you fill in the assessment, your answers are saved only in your own browser, so you can come back later. </p>
-      <p class="muted">${C.submitUrl ? `When you open <b>My results</b>, your answers and organisation profile are sent to ${esc((C.sharing && C.sharing.recipient) || "the research team")} and stored in a protected Google Sheet that only the team can read. If you change your answers later, the same entry is updated. Leave the organisation name empty to stay anonymous. ${esc((C.sharing && C.sharing.purpose) || "")}` : "Nothing is sent anywhere unless you download a file."}${C.sharing && C.sharing.privacyUrl ? ` <a href="${esc(C.sharing.privacyUrl)}" target="_blank" rel="noopener">Read the full privacy notice</a>.` : ""}</p>
+      <p class="muted">${C.submitUrl ? `When you open <b>My results</b>, your answers and organisation profile are sent to ${esc((C.sharing && C.sharing.recipient) || "the research team")} and stored in a protected Google Sheet that only the team can read. If you change your answers later, the same entry is updated. Leave the organisation name empty to stay anonymous. ${esc((C.sharing && C.sharing.purpose) || "")}` : "Nothing is sent anywhere unless you download a file."}${C.sharing && C.sharing.privacyUrl ? ` ${privacyLink("Read the full privacy notice")}.` : ""}</p>
       <p class="muted">Share links (“Copy share link”) contain your answers and organisation type, but not your organisation name.</p>
 
       <h2 style="margin-top:32px">Data format</h2>
       <p class="muted">Exported CSV files have one row per organisation with these columns: <code>${CSV_COLS.join(", ")}</code>. Answers are 0–4, <code>DK</code> means “Don't know”, and an empty cell means not answered.</p>
     </div></section>`;
   }
+  /* ---------- Privacy notice ---------- */
+  function privacy() {
+    const P = C.privacy || {}, sh = C.sharing || {};
+    const contact = P.contactEmail
+      ? `by email to <a href="mailto:${esc(P.contactEmail)}">${esc(P.contactEmail)}</a>`
+      : `through the contact details on the <a href="${esc(P.contactUrl || C.projectUrl)}" target="_blank" rel="noopener">ECLECTIC project page</a>`;
+    const fields = "organisation name, type of organisation, country, region, population, procurement spend, procurement staff, how procurement is organised, e-procurement system, green procurement / circular economy strategy, and your role";
+    app.innerHTML = `<section class="section"><div class="wrap" style="max-width:780px">
+      <div class="eyebrow">Privacy notice · last updated ${esc(P.lastUpdated || "")}</div>
+      <h1>How we handle your data</h1>
+      <p class="muted">This notice explains what happens to the information you enter in the ${esc(C.siteTitle)}.</p>
+
+      <h2 style="margin-top:32px">Who is responsible</h2>
+      <p>${esc(P.controller || "The research team")} is responsible for the data collected through this tool. You can contact the team ${contact}.</p>
+
+      <h2 style="margin-top:32px">What we collect</h2>
+      <p>When you open <b>My results</b>, the following is sent to the research team:</p>
+      <ul style="max-width:70ch;padding-left:20px">
+        <li>your answers to the 17 questions (including “Don't know”);</li>
+        <li>the organisation profile you filled in: ${fields}. All profile fields are optional. If you leave the organisation name empty, your result is stored without it;</li>
+        <li>a random reference number created by your browser, and the date and time of submission.</li>
+      </ul>
+      <p>We do not ask for your name or email address, and the tool does not use cookies, tracking or analytics. The questionnaire is about your organisation, not about you as a person. Your role and organisation name are the only fields that could relate to an individual, and both are optional.</p>
+
+      <h2 style="margin-top:32px">Why we collect it</h2>
+      <p>${esc(sh.purpose || "")}</p>
+      <p>The legal basis is ${esc(P.legalBasis || "scientific research in the public interest")}.</p>
+
+      <h2 style="margin-top:32px">Where it is stored and who can see it</h2>
+      <p>Results are stored in a Google Sheet (Google Workspace) that is not public. Only members of the research team with the access key can read it. Google acts as a service provider and may process data outside the EU under the EU–US Data Privacy Framework.</p>
+      <p>Results are analysed and published only in aggregate (for example, averages by region or type of organisation). Individual organisations are not named in publications.</p>
+
+      <h2 style="margin-top:32px">Data kept in your browser</h2>
+      <p>While you fill in the assessment, your answers are saved in your own browser (local storage) so you can continue later. This stays on your device. You can delete it at any time with <b>Start over</b> on the assessment page, or by clearing your browser data.</p>
+
+      <h2 style="margin-top:32px">How long we keep it</h2>
+      <p>Results are kept ${esc(P.retention || "for the duration of the research")}.</p>
+
+      <h2 style="margin-top:32px">Your rights</h2>
+      <p>You can ask to see, correct or delete your submitted result, or object to its use. Contact the team ${contact}, and quote the <b>reference number</b> shown on your results page so we can find your entry. You also have the right to lodge a complaint with your national data protection authority.</p>
+
+      <p class="muted small" style="margin-top:40px">${esc(C.projectName)} · ${linkify(esc(C.funding))}</p>
+    </div></section>`;
+  }
+
   function linkify(s) { return s.replace(/(https?:\/\/[^\s)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
 
   /* ======================= Boot ======================= */

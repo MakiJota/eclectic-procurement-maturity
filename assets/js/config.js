@@ -54,6 +54,19 @@ window.CONFIG = {
   sharing: {
     recipient: "the ECLECTIC research team",
     purpose: "Shared results help us map how ready public bodies are to use procurement data for LCA, and where support is needed. Results are analysed for research and reported only in aggregate; individual organisations are not named in publications.",
-    privacyUrl: "" // link to your privacy notice (recommended before collecting data)
+    privacyUrl: "#/privacy" // built-in privacy page (see `privacy` below); or link to an external notice
+  },
+
+  /*
+   * Privacy notice shown at #/privacy.
+   * TO REVIEW with your institution's data protection officer: controller, contact and retention.
+   */
+  privacy: {
+    lastUpdated: "27 November 2026",
+    controller: "The ECLECTIC research team (ECLECTIC project, Driving Urban Transitions Partnership)",
+    contactEmail: "",            // e.g. a project or institutional address for privacy requests
+    contactUrl: "https://www.eurac.edu/en/projects/eclectic",
+    retention: "for the duration of the research and at most five years after the end of the ECLECTIC project, after which it is deleted or fully anonymised",
+    legalBasis: "scientific research carried out in the public interest (Article 6(1)(e) and Article 89 GDPR)"
   }
 };
