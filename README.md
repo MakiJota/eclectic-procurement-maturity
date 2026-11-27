@@ -59,7 +59,7 @@ Every organisation gets its score immediately. Sharing is **opt-in**: on the res
 
 The script writes to a tab called **Responses**, which it creates itself. If an organisation shares again from the same browser, its row is updated instead of duplicated.
 
-**To see the data:** open the **Dashboard**, click **Load shared results (Google Sheet)**, and enter the `READ_KEY`.
+**To see the data:** open the dashboard at `…/#/dashboard?admin`. This address is not linked from the site, so other users never see the option. Click **Load shared results (Google Sheet)** and enter the `READ_KEY`.
 
 **If you change the script later,** use **Deploy → Manage deployments → Edit → Version: New version**. This keeps the same URL.
 

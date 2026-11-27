@@ -562,6 +562,8 @@
   }
 
   function dashboard() {
+    // The research team's sheet loader is only shown on the unlisted address #/dashboard?admin (it still needs the READ_KEY).
+    const isAdmin = parseHash().params.has("admin");
     const loaded = loadedRecords();
     if (dash.source === "loaded" && !loaded.length) dash.source = "demo";
     const all = dash.source === "demo" ? demoRecords() : loaded;
@@ -704,7 +706,7 @@
             <b>Drop result files here</b> or click to choose<br><span class="small">JSON or CSV files exported from the results page. Several files at once are fine.</span>
           </label>
           <div class="row" style="margin-top:12px">
-            ${C.submitUrl ? `<button class="btn btn-sm btn-primary" id="load-remote">Load shared results (Google Sheet)</button>` : ""}
+            ${C.submitUrl && isAdmin ? `<button class="btn btn-sm btn-primary" id="load-remote">Load shared results (Google Sheet)</button>` : ""}
             <button class="btn btn-sm" id="add-mine" ${score(state.answers).answered ? "" : "disabled"}>Add my own result</button>
             <button class="btn btn-sm btn-ghost" id="clear-loaded" ${loaded.length ? "" : "disabled"}>Clear loaded results</button>
             <span id="load-msg" class="muted small" aria-live="polite"></span>
