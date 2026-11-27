@@ -699,7 +699,7 @@
       ${body}
 
       <h2 style="margin-top:40px" class="no-print">Load real results</h2>
-      <div class="grid grid-2 no-print">
+      <div class="no-print">
         <div>
           <label class="drop" id="drop" for="file-in">
             <input type="file" id="file-in" accept=".json,.csv,application/json,text/csv" multiple>
@@ -711,9 +711,6 @@
             <button class="btn btn-sm btn-ghost" id="clear-loaded" ${loaded.length ? "" : "disabled"}>Clear loaded results</button>
             <span id="load-msg" class="muted small" aria-live="polite"></span>
           </div>
-        </div>
-        <div class="card"><h3>Collecting results across a region</h3>
-          <p class="muted small">This site does not store any data on a server. To run a regional survey: (1) share the site link with organisations; (2) ask them to download their result (JSON/CSV), or set up the optional submission form described in the README; (3) load all files here to see the combined picture. Loaded data stays in this browser.</p>
         </div>
       </div>
     </div></section>`;
