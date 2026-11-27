@@ -42,7 +42,7 @@ Then, on GitHub, go to **Settings → Pages → Build and deployment**, choose *
 
 ## Collecting results from many organisations (optional)
 
-Every organisation gets its score immediately. Sharing is **opt-in**: on the results page they can tick a consent box (and optionally hide their name) and press **Share my result**. Shared results go to a Google Sheet that only your team can read.
+Every organisation gets its score immediately. When a respondent opens **My results**, the result is sent automatically to a Google Sheet that only your team can read. Respondents are told this on the profile page, next to the "See my results" button, and on the results page. Opening the results again after changing answers updates the same row instead of adding a new one.
 
 ### Connect the Google Sheet (about 5 minutes)
 

@@ -54,7 +54,6 @@ window.CONFIG = {
   sharing: {
     recipient: "the ECLECTIC research team",
     purpose: "Shared results help us map how ready public bodies are to use procurement data for LCA, and where support is needed. Results are analysed for research and reported only in aggregate; individual organisations are not named in publications.",
-    consentText: "I agree to share these answers and the organisation profile with the ECLECTIC research team for the purposes described above, and I am authorised to do so on behalf of my organisation.",
     privacyUrl: "" // link to your privacy notice (recommended before collecting data)
   }
 };

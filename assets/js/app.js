@@ -216,7 +216,7 @@
         ${step > 0 ? `<a class="btn" href="#/assess/${step - 1}">← Back</a>` : `<span></span>`}
         <span id="step-status" class="muted small"></span>
         ${step < STEPS.length - 1 ? `<a class="btn btn-primary" href="#/assess/${step + 1}">Next: ${esc(STEPS[step + 1].name)} →</a>`
-          : `<a class="btn btn-primary" href="#/results">See my results →</a>`}
+          : `<span class="row">${C.submitUrl ? `<span class="muted small" style="max-width:36ch;text-align:right">Your result will be sent to ${esc((C.sharing && C.sharing.recipient) || "the research team")}.</span>` : ""}<a class="btn btn-primary" href="#/results">See my results →</a></span>`}
       </div>
     </div></section>`;
     renderStepper(step);
@@ -267,7 +267,8 @@
     };
     return `
       <div class="card" style="margin-bottom:16px">
-        <p class="muted" style="margin-bottom:18px">This questionnaire assesses how well Life Cycle Assessment (LCA) and public procurement are integrated in your organisation. Choose, for each question, the option that best describes your organisation <em>today</em>. The profile below is optional. It is used to compare similar organisations if you choose to share your result.</p>
+        <p class="muted" style="margin-bottom:18px">This questionnaire assesses how well Life Cycle Assessment (LCA) and public procurement are integrated in your organisation. Choose, for each question, the option that best describes your organisation <em>today</em>. The profile below is optional and is used to compare similar organisations.</p>
+        ${C.submitUrl ? `<p class="info" style="margin-bottom:18px">${recordNotice()}</p>` : ""}
         <div class="form-grid">${PF.map(field).join("")}</div>
       </div>
       <div class="info" style="margin-bottom:16px"><b>Answer scale.</b> ${M.scale.map(s => `<b>${s.level}</b> = ${esc(s.label)}${s.hint ? ` <span class="muted">(${esc(s.hint)})</span>` : ""}`).join(" · ")}</div>
@@ -368,7 +369,10 @@
       <p class="muted">Each row is a capability. The outlined cell is where you are now; the hatched cell is the next step.</p>
       ${matrixTable(answers)}
 
-      ${C.submitUrl && !shared ? shareCard() : ""}
+      ${C.submitUrl && !shared ? `<div class="card no-print" style="margin-top:32px" id="record-card">
+        <div class="row"><span id="record-status" class="small" aria-live="polite">Sending your result…</span><span class="spacer"></span>
+        <button class="btn btn-sm" id="record-retry" hidden>Try again</button></div>
+        <p class="muted small" style="margin:8px 0 0">${recordNotice()}</p></div>` : ""}
 
       <div class="card no-print" style="margin-top:20px">
         <h3>Save your result</h3>
@@ -392,38 +396,7 @@
       try { await navigator.clipboard.writeText(url); msg.textContent = "Link copied. It contains your answers but not your organisation name."; }
       catch (e) { prompt("Copy this link:", url); }
     };
-    const sub = document.getElementById("submit");
-    if (sub) {
-      const consent = document.getElementById("consent");
-      consent.onchange = () => (sub.disabled = !consent.checked);
-      sub.onclick = async () => {
-        const msg = document.getElementById("submit-msg");
-        const anon = document.getElementById("anon").checked;
-        const r = rec(); r.consent = true; r.anonymous = anon;
-        if (anon) r.profile.name = "";
-        if (s.missing && !confirm(`${s.missing} question(s) are not answered yet. Share anyway?`)) return;
-        sub.disabled = true; msg.textContent = "Sending…";
-        const body = JSON.stringify(r);
-        try {
-          const res = await fetch(C.submitUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
-          const out = await res.json();
-          if (!out.ok) throw new Error(out.error || "rejected");
-          state.submitted = new Date().toISOString(); save();
-          msg.innerHTML = `<b style="color:var(--good)">✓ Received.</b> Thank you. ${out.updated ? "Your earlier submission was updated." : ""}`;
-          sub.textContent = "Share again (updates your result)"; sub.disabled = !consent.checked;
-        } catch (e) {
-          // Some networks block reading the reply. Retry blind so the data still gets through.
-          try {
-            await fetch(C.submitUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
-            state.submitted = new Date().toISOString(); save();
-            msg.textContent = "Sent, but receipt could not be confirmed. Please also download a copy as a backup.";
-          } catch (e2) {
-            msg.textContent = "Could not send (" + e2.message + "). Please download your result and email it instead.";
-          }
-          sub.disabled = !consent.checked;
-        }
-      };
-    }
+    if (C.submitUrl && !shared) recordResult(rec);
     const adopt = document.getElementById("adopt");
     if (adopt) adopt.onclick = e => {
       e.preventDefault();
@@ -432,21 +405,45 @@
     };
   }
 
-  function shareCard() {
+  // Text shown wherever respondents are told their result is recorded.
+  function recordNotice() {
     const sh = C.sharing || {};
-    return `<div class="card no-print" style="margin-top:32px;border-color:var(--accent)">
-      <div class="eyebrow">Optional</div>
-      <h3>Share your result with ${esc(sh.recipient || "the coordinating body")}</h3>
-      <p class="muted small">${esc(sh.purpose || "")}</p>
-      ${state.submitted ? `<p class="info small">You shared this result on ${new Date(state.submitted).toLocaleDateString()}. Sharing again updates it rather than adding a new entry.</p>` : ""}
-      <label class="dk" style="display:flex;margin-top:4px"><input type="checkbox" id="anon"> Share without the organisation name</label>
-      <label class="dk" style="display:flex;align-items:flex-start"><input type="checkbox" id="consent" style="margin-top:4px">
-        <span>${esc(sh.consentText || "I agree to share these answers and the organisation profile.")}${sh.privacyUrl ? ` <a href="${esc(sh.privacyUrl)}" target="_blank" rel="noopener">Privacy notice</a>` : ""}</span></label>
-      <div class="row" style="margin-top:14px">
-        <button class="btn btn-primary" id="submit" disabled>${state.submitted ? "Share again (updates your result)" : "Share my result"}</button>
-        <span id="submit-msg" class="small" aria-live="polite"></span>
-      </div>
-    </div>`;
+    return `When you open your results, your answers and organisation profile are sent to ${esc(sh.recipient || "the research team")} and stored securely. ${esc(sh.purpose || "")} Leave the organisation name empty to stay anonymous.${sh.privacyUrl ? ` <a href="${esc(sh.privacyUrl)}" target="_blank" rel="noopener">Privacy notice</a>.` : ""}`;
+  }
+
+  /* Send the result to the Google Sheet when results are opened.
+   * - Same browser = same id → the sheet updates that row instead of adding a new one.
+   * - Nothing is re-sent if answers and profile have not changed since the last successful send. */
+  async function recordResult(rec) {
+    const statusEl = () => document.getElementById("record-status");
+    const retry = document.getElementById("record-retry");
+    const r = rec(); r.consent = true; r.anonymous = !r.profile.name;
+    const fingerprint = JSON.stringify([r.profile, r.answers]);
+    const show = html => { const el = statusEl(); if (el) el.innerHTML = html; };
+    if (state.sentFingerprint === fingerprint) {
+      show(`<b style="color:var(--good)">✓ Your result has been recorded.</b>`);
+      return;
+    }
+    if (retry) { retry.hidden = true; retry.onclick = () => recordResult(rec); }
+    show("Sending your result…");
+    const body = JSON.stringify(r);
+    try {
+      const res = await fetch(C.submitUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error || "rejected");
+      state.submitted = new Date().toISOString(); state.sentFingerprint = fingerprint; save();
+      show(`<b style="color:var(--good)">✓ Your result has been recorded.</b>${out.updated ? " Your earlier result was updated." : " Thank you."}`);
+    } catch (e) {
+      try {
+        // Some networks block reading the reply: send anyway without confirmation.
+        await fetch(C.submitUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
+        state.submitted = new Date().toISOString(); state.sentFingerprint = fingerprint; save();
+        show("Your result was sent, but receipt could not be confirmed.");
+      } catch (e2) {
+        show("Your result could not be sent (no connection?).");
+        if (retry) retry.hidden = false;
+      }
+    }
   }
 
   function dimBar(name, v, sub, tip, dim) {
@@ -796,8 +793,8 @@
       <p class="small">${linkify(esc(C.funding))}</p>
 
       <h2 style="margin-top:32px">Privacy</h2>
-      <p class="muted">While you fill in the assessment, your answers are saved only in your own browser, so you can come back later. You get your score without sending anything.</p>
-      <p class="muted">${C.submitUrl ? `If you choose <b>Share my result</b> and tick the consent box, your answers and organisation profile are sent to ${esc((C.sharing && C.sharing.recipient) || "the research team")} and stored in a protected Google Sheet that only the team can read. You can share without your organisation name. ${esc((C.sharing && C.sharing.purpose) || "")}` : "Nothing is sent anywhere unless you download a file."}${C.sharing && C.sharing.privacyUrl ? ` <a href="${esc(C.sharing.privacyUrl)}" target="_blank" rel="noopener">Read the full privacy notice</a>.` : ""}</p>
+      <p class="muted">While you fill in the assessment, your answers are saved only in your own browser, so you can come back later. </p>
+      <p class="muted">${C.submitUrl ? `When you open <b>My results</b>, your answers and organisation profile are sent to ${esc((C.sharing && C.sharing.recipient) || "the research team")} and stored in a protected Google Sheet that only the team can read. If you change your answers later, the same entry is updated. Leave the organisation name empty to stay anonymous. ${esc((C.sharing && C.sharing.purpose) || "")}` : "Nothing is sent anywhere unless you download a file."}${C.sharing && C.sharing.privacyUrl ? ` <a href="${esc(C.sharing.privacyUrl)}" target="_blank" rel="noopener">Read the full privacy notice</a>.` : ""}</p>
       <p class="muted">Share links (“Copy share link”) contain your answers and organisation type, but not your organisation name.</p>
 
       <h2 style="margin-top:32px">Data format</h2>
