@@ -484,17 +484,19 @@
     app.innerHTML = `<section class="section"><div class="wrap">
       <div class="eyebrow">Reference</div><h1>The maturity model</h1>
       <p class="muted">The model describes five phases of integrating procurement information with Life Cycle Assessment. It covers 16 capabilities in five dimensions. Each questionnaire item corresponds to one row of the matrix, and the answer level (0–4) corresponds to the phase column.</p>
-      <div class="grid grid-5" style="margin:20px 0 28px">
-        ${M.phases.map(p => `<div class="stair" style="${phaseVar(p.id)}"><div class="n">Phase ${p.id}</div><h4>${esc(p.short)}</h4><p>${esc(p.summary)}</p></div>`).join("")}
-      </div>
-      <div class="row" style="align-items:flex-start;gap:24px;margin-bottom:20px">${dimKey()}
-        <p class="muted small" style="max-width:40ch;margin:0">Each dimension has its own colour. Within a dimension, the colour gets stronger as the phase increases.</p></div>
-      ${matrixTable(null)}
-      <h2 style="margin-top:40px">Dimensions</h2>
+      <h2 style="margin-top:36px">Dimensions</h2>
       <div class="grid grid-2">
         ${M.dimensions.map(d => `<div class="card dim-card dim-${d.id}"><div class="eyebrow">Dimension ${d.id}</div><h3>${esc(d.name)}</h3><p class="muted small">${esc(d.description)}</p>
           <p class="small" style="margin:0"><b>Capabilities:</b> ${d.questions.map(q => `${esc(q.id)} ${esc(q.capability)}`).join(" · ")}</p></div>`).join("")}
       </div>
+      <h2 style="margin-top:40px">Phases</h2>
+      <div class="grid grid-5">
+        ${M.phases.map(p => `<div class="stair" style="${phaseVar(p.id)}"><div class="n">Phase ${p.id}</div><h4>${esc(p.short)}</h4><p>${esc(p.summary)}</p></div>`).join("")}
+      </div>
+      <h2 style="margin-top:40px">Maturity matrix</h2>
+      <div class="row" style="align-items:flex-start;gap:24px;margin-bottom:20px">${dimKey()}
+        <p class="muted small" style="max-width:40ch;margin:0">Each dimension has its own colour. Within a dimension, the colour gets stronger as the phase increases.</p></div>
+      ${matrixTable(null)}
       <h2 style="margin-top:40px">How scores are calculated</h2>
       <div class="card"><ul style="margin:0;padding-left:20px">
         <li>Each capability is rated from <b>0</b> (not implemented) to <b>4</b> (advanced / optimised). “Don't know” answers are left out of the calculation.</li>
