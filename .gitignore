@@ -1,0 +1,9 @@
+# Secrets – never publish
+pass.config
+*.config
+.env
+
+# Source documents (the published instrument is on Zenodo: https://doi.org/10.5281/zenodo.22211532)
+instrument/
+*.pdf
+*.docx
